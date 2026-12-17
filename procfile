@@ -1,0 +1,6 @@
+web: node deploy.js
+worker: node deploy.js
+run: node deploy.js
+start: node deploy.js
+app: node deploy.js
+bot: node deploy.js
