@@ -16,7 +16,7 @@ cmd({
 }, async (conn, mek, m, { from, reply, sender, pushname }) => {
     try {
         // Count total commands
-        const totalCommands = Object.keys(commands).length;
+        const totalCommands = commands.length;
         const userNumber = sender.split('@')[0];
         const userName = pushname || userNumber;
         
@@ -472,21 +472,22 @@ cmd({
 > ${config.DESCRIPTION || '𝐁𝐎𝐒𝐒-𝐌𝐃 Whatsapp Bot'}
 > © ᴘᴏᴡᴇʀᴇᴅ ʙʏ ${config.OWNER_NAME || 'BOSS-MD'} ❣️`;
 
-        // Send menu with FIXED image - config se nahi lega
-        await conn.sendMessage(from, { 
-            image: { url: MENU_IMAGE }, 
-            caption: menuCaption,
-            contextInfo: {
-                mentionedJid: [sender],
-                forwardingScore: 999,
-                isForwarded: true,
-                forwardedNewsletterMessageInfo: {
-                    newsletterJid: '120363422481806597@newsletter',
-                    newsletterName: config.OWNER_NAME || 'BOSS-MD',
-                    serverMessageId: 143
-                }
-            }
-        }, { quoted: mek });
+        // WhatsApp image caption limit ~1024 chars hai, menu ~9500 chars hai.
+        // Is liye pehle image short caption ke sath, phir pura menu text mein.
+        const shortCaption = `👑 *BOSS-MD MENU* 👑\n👤 ${userName} | 📜 ${totalCommands} commands | 🔑 Prefix: ${config.PREFIX || '.'}\n> ${config.DESCRIPTION || '𝐁𝐎𝐒𝐒-𝐌𝐃 Whatsapp Bot'}`;
+        try {
+            await conn.sendMessage(from, {
+                image: { url: MENU_IMAGE },
+                caption: shortCaption,
+                contextInfo: { mentionedJid: [sender] }
+            }, { quoted: mek });
+        } catch (imgErr) {
+            console.error('Menu image failed, text only:', imgErr.message);
+        }
+        // Pura menu text chunks mein (har chunk < 6000 chars)
+        for (let i = 0; i < menuCaption.length; i += 6000) {
+            await conn.sendMessage(from, { text: menuCaption.slice(i, i + 6000) }, { quoted: mek });
+        }
 
     } catch (e) {
         console.error('Menu Error:', e);
