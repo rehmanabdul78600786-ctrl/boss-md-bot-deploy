@@ -13,7 +13,7 @@ cmd({
 },
 async (conn, mek, m, { from, reply }) => {
     try {
-        const quotedMessage = m.msg.contextInfo.quotedMessage; // Get quoted message
+        const quotedMessage = m.msg?.contextInfo?.quotedMessage; // Get quoted message
 
         if (quotedMessage && quotedMessage.viewOnceMessageV2) {
             const quot = quotedMessage.viewOnceMessageV2;

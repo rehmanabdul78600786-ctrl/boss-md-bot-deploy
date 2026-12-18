@@ -572,8 +572,8 @@ conn.ev.on("group-participants.update", (update) => {
         let content = await generateForwardMessageContent(message, forceForward);
         let ctype = Object.keys(content)[0];
         let context = {};
-        if (mtype != "conversation") context = message.message[mtype].contextInfo;
-        content[ctype].contextInfo = {
+        if (mtype != "conversation") context = message.message[mtype]?.contextInfo || {};
+        content[ctype] = content[ctype] || {}; content[ctype].contextInfo = {
             ...context,
             ...content[ctype].contextInfo
         };
