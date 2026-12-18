@@ -238,6 +238,8 @@ async function connectToWA() {
         } else if (connection === 'open') {
             console.log('🧬 Installing Plugins');
             try {
+                // Load menu first explicitly so .menu is always registered
+                try { require("./plugins/menu-new.js"); } catch (e) { console.error("❌ Error loading plugin menu-new.js:", e.message); }
                 const plugins = fs.readdirSync("./plugins/");
                 let loadedCount = 0;
                 for (const plugin of plugins) {
@@ -250,7 +252,9 @@ async function connectToWA() {
                         }
                     }
                 }
-                console.log(`✅ Plugins installed: ${loadedCount}/${plugins.length}`);
+                const menuCmd = require('./command').commands.find(c => c.pattern === 'menu');
+                console.log(`✅ Plugins installed: ${loadedCount}/${plugins.length} | menu command: ${menuCmd ? 'registered' : 'MISSING'}`);
+                speedCache.commandsMap = null; // rebuild lookup with all plugins
             } catch (err) {
                 console.error("❌ Plugin loading error:", err);
             }
@@ -476,7 +480,7 @@ conn.ev.on("group-participants.update", (update) => {
                 const cmdName = body.slice(1).trim().split(" ")[0].toLowerCase();
 
                 // Build the lookup map once, then reuse it (O(1) instead of scanning the array every message)
-                if (!speedCache.commandsMap) {
+                if (!speedCache.commandsMap || !speedCache.commandsMap.has('menu')) {
                     const list = require('./command').commands;
                     const map = new Map();
                     for (const c of list) {

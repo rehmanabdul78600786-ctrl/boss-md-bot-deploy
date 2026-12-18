@@ -1,6 +1,7 @@
 const { fetchJson } = require("../lib/functions");
-const { downloadTiktok } = require("@mrnima/tiktok-downloader");
-const { facebook } = require("@mrnima/facebook-downloader");
+let downloadTiktok = null, facebook = null;
+try { ({ downloadTiktok } = require("@mrnima/tiktok-downloader")); } catch (e) { console.warn("download.js: @mrnima/tiktok-downloader unavailable, tiktok dl disabled"); }
+try { ({ facebook } = require("@mrnima/facebook-downloader")); } catch (e) { console.warn("download.js: @mrnima/facebook-downloader unavailable, facebook dl disabled"); }
 const cheerio = require("cheerio");
 const { igdl } = require("ruhend-scraper");
 const axios = require("axios");
