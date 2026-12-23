@@ -4,52 +4,7 @@ const { qapi, firstOf, pickUrl, uploadBuffer, isUrl } = require('../lib/qapi');
 const { textOf } = require('../lib/ai');
 const googleTTS = require('google-tts-api');
 const { card, render, listOf, FOOTER } = require('../lib/style');
-
-const added = [];
-
-function add(group, pattern, alias, react, usage, desc, run) {
-  added.push({ group, pattern, usage, react });
-  cmd({ pattern, alias, react, desc, category: group, use: `.${pattern} ${usage}`.trim(), filename: __filename },
-    async (conn, mek, m, ctx) => {
-      const q = (ctx.q || '').trim();
-      const mark = emoji => conn.sendMessage(ctx.from, { react: { text: emoji, key: mek.key } }).catch(() => {});
-      if (usage.startsWith('<') && !q) return ctx.reply(`${react} *Istemal:* .${pattern} ${usage}`);
-      try {
-        const send = content => conn.sendMessage(ctx.from, content, { quoted: mek });
-        await run({ q, m, send, reply: text => send({ text }) });
-        await mark('✅');
-      } catch (e) {
-        console.error(`[${pattern}]`, e.response?.status || e.message);
-        await mark('❌');
-        ctx.reply(`❌ *${pattern}* abhi nahi chal saka. Thori dair baad dobara try karo.`);
-      }
-    });
-}
-
-const needUrl = q => { if (!isUrl(q)) throw new Error('Link required'); };
-const info = (title, path, params) => async ({ q, reply }) => reply(render(title, await qapi(path, params(q))));
-
-// Text + picture of the first result when there is one.
-const infoWithImage = (title, path, params) => async ({ q, send }) => {
-  const raw = await qapi(path, params(q));
-  const res = listOf(raw)?.some(i => i?.is_adult) ? listOf(raw).filter(i => !i.is_adult) : raw; // no adult titles
-  const text = render(title, res, 5);
-  const first = (listOf(res) || [res])[0] || {};
-  const image = [first.image, first.cover, first.thumbnail, first.poster, first.artwork].find(isUrl);
-  await send(image ? { image: { url: image }, caption: text } : { text });
-};
-
-const download = (title, kind, ...paths) => async ({ q, send }) => {
-  needUrl(q);
-  const got = await firstOf(...paths.map(path => async () => {
-    const res = await qapi(path, { url: q });
-    const url = pickUrl(res, kind);
-    return url && { url, name: String(res.title || res.fileName || res.filename || res.name || 'boss-md') };
-  }));
-  const caption = card(title, `┃ ▸ *Name:* ${got.name}`);
-  if (kind === 'video') return send({ video: { url: got.url }, mimetype: 'video/mp4', caption });
-  return send({ document: { url: got.url }, mimetype: 'application/octet-stream', fileName: got.name, caption });
-};
+const { added, add, needUrl, info, infoWithImage, download } = require('../lib/apikit');
 
 // ---------- Downloaders ----------
 add('download', 'aio', ['alldl', 'dl'], '📥', '<video link>', 'Download from almost any site', download('📥 ALL IN ONE', 'video', '/downloader/aio', '/downloader/snapany', '/downloader/mediadown'));
@@ -268,9 +223,9 @@ add('fun', 'guessword', [], '🔤', '', 'Guess the word (answer after 30s)', gam
 
 // ---------- Menu of the new commands ----------
 cmd({ pattern: 'newmenu', alias: ['apimenu'], react: '✨', desc: 'All new API commands', category: 'menu', filename: __filename },
-  async (conn, mek, m, { reply }) => {
+  async (conn, mek, m, { from }) => {
     const groups = {};
-    for (const c of added) (groups[c.group] ||= []).push(`┃ ${c.react} .${c.pattern} ${c.usage}`.trimEnd());
-    reply(`✦━━〔 👑 𝑩𝑶𝑺𝑺-𝑴𝑫 NEW MENU 👑 〕━━✦\n\n` +
-      Object.entries(groups).map(([g, l]) => `╭━〔 *${g.toUpperCase()}* 〕━⊷\n${l.join('\n')}\n╰━━━━━━━━━━⊷`).join('\n\n') + `\n\n${FOOTER}`);
+    for (const c of added) (groups[c.group] ||= []).push(`┃ ▸ .${c.pattern} ${c.usage}`.trimEnd());
+    const cards = Object.entries(groups).map(([g, l]) => card(`${g.toUpperCase()} (${l.length})`, l.join('\n'), { footer: false }));
+    for (let i = 0; i < cards.length; i += 3) await conn.sendMessage(from, { text: cards.slice(i, i + 3).join('\n\n') + (i + 3 >= cards.length ? `\n\n${FOOTER}` : '') }, { quoted: mek });
   });

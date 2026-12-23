@@ -3,7 +3,7 @@ const path = require('path');
 const config = require('../config');
 const { cmd, commands } = require('../command');
 const { runtime } = require('../lib/functions');
-const { FOOTER } = require('../lib/style');
+const { FOOTER, card } = require('../lib/style');
 
 const MENU_IMAGE = 'https://files.catbox.moe/bnc4vb.jpg';
 
@@ -42,7 +42,7 @@ function grouped() {
 
 const box = (section, names) => {
   const p = config.PREFIX || '.';
-  return `╭━━〔 ${section[1]} *${section[2]}* 〕━━⊷\n${names.map(n => `┃ ▸ ${p}${n}`).join('\n')}\n╰━━━━━━━━━━━━━━⊷`;
+  return card(`${section[1]} ${section[2]}`, names.map(n => `┃ ▸ ${p}${n}`).join('\n'), { footer: false });
 };
 
 function findSection(input) {
@@ -58,7 +58,7 @@ async function sendMenu(conn, mek, { from, pushname, reply }, input) {
 
     if (String(input).toLowerCase().trim() === 'all') {
       const all = SECTIONS.filter(s => groups[s[0]].length).map(s => box(s, groups[s[0]]));
-      for (let i = 0; i < all.length; i += 5) await say(all.slice(i, i + 5).join('\n\n') + (i + 5 >= all.length ? `\n\n${FOOTER}` : ''));
+      for (let i = 0; i < all.length; i += 4) await say(all.slice(i, i + 4).join('\n\n') + (i + 4 >= all.length ? `\n\n${FOOTER}` : ''));
       return;
     }
     const section = findSection(input);
@@ -66,12 +66,14 @@ async function sendMenu(conn, mek, { from, pushname, reply }, input) {
 
     const total = Object.values(groups).reduce((n, l) => n + l.length, 0);
     const caption = [
-      '✦━━━〔 👑 𝑩𝑶𝑺𝑺 – 𝑴𝑫 👑 〕━━━✦',
-      `┃ 👤 *User:* ${pushname || 'Dost'}`,
-      `┃ 📜 *Commands:* ${total}`,
-      `┃ ⚙️ *Mode:* ${config.MODE || 'public'}`,
-      `┃ ⏳ *Uptime:* ${runtime(process.uptime())}`,
-      '✦━━━━━━━━━━━━━━━━━✦',
+      '╭──── ⋆⋅ ♛ ⋅⋆ ────╮',
+      '     👑 𝑩𝑶𝑺𝑺 – 𝑴𝑫 👑',
+      '╰──── ⋆⋅ ♛ ⋅⋆ ────╯',
+      ` 👤 *User:* ${pushname || 'Dost'}`,
+      ` 📜 *Commands:* ${total}`,
+      ` ⚙️ *Mode:* ${config.MODE || 'public'}`,
+      ` ⏳ *Uptime:* ${runtime(process.uptime())}`,
+      '╰┈➤ ˚₊‧꒰ა ♛ ໒꒱ ‧₊˚',
       '',
       ...SECTIONS.map((s, i) => `*${i + 1}.* ${s[1]} ${s[2]} _(${groups[s[0]].length})_`),
       '',
