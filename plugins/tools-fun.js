@@ -1,7 +1,9 @@
 const axios = require("axios");
-const fetch = require("node-fetch");
 const { sleep } = require('../lib/functions');
 const { cmd, commands } = require("../command");
+const { qapi, firstOf } = require("../lib/qapi");
+const shizo = async type => (await axios.get(`https://shizoapi.onrender.com/api/texts/${type}?apikey=shizo`, { timeout: 40000 })).data?.result;
+const pickup = async () => (await axios.get("https://api.popcat.xyz/v2/pickuplines", { timeout: 15000 })).data?.message?.pickupline;
 
 cmd({
   pattern: "joke",
@@ -39,27 +41,8 @@ cmd({
 }, 
 async (conn, mek, m, { from, reply }) => {
     try {
-        // Define API key and URL
-        const shizokeys = 'shizo';
-        const apiUrl = `https://shizoapi.onrender.com/api/texts/flirt?apikey=${shizokeys}`;
-
-        // Fetch data from the API
-        const res = await fetch(apiUrl);
-        if (!res.ok) {
-            throw new Error(`API error: ${await res.text()}`);
-        }
-        
-        const json = await res.json();
-        if (!json.result) {
-            throw new Error("Invalid response from API.");
-        }
-
-        // Extract and send the flirt message
-        const flirtMessage = `${json.result}`;
-        await conn.sendMessage(from, {
-            text: flirtMessage,
-            mentions: [m.sender],
-        }, { quoted: m });
+        const line = await firstOf(pickup, () => shizo("flirt"));
+        await conn.sendMessage(from, { text: `💘 ${line}` }, { quoted: m });
 
     } catch (error) {
         console.error("Error in flirt command:", error);
@@ -79,26 +62,8 @@ cmd({
 }, 
 async (conn, mek, m, { from, reply }) => {
     try {
-        const shizokeys = 'shizo';
-        const res = await fetch(`https://shizoapi.onrender.com/api/texts/truth?apikey=${shizokeys}`);
-        
-        if (!res.ok) {
-            console.error(`API request failed with status ${res.status}`);
-            throw new Error(`API request failed with status ${res.status}`);
-        }
-
-        const json = await res.json();
-
-        if (!json.result) {
-            console.error("Invalid API response: No 'result' field found.");
-            throw new Error("Invalid API response: No 'result' field found.");
-        }
-
-        const truthText = `${json.result}`;
-        await conn.sendMessage(from, { 
-            text: truthText, 
-            mentions: [m.sender] 
-        }, { quoted: m });
+        const text = await firstOf(async () => (await qapi("/fun/truth")).question, () => shizo("truth"));
+        await conn.sendMessage(from, { text: `❓ *TRUTH*\n\n${text}` }, { quoted: m });
 
     } catch (error) {
         console.error("Error in truth command:", error);
@@ -118,32 +83,8 @@ cmd({
 }, 
 async (conn, mek, m, { from, reply }) => {
     try {
-        // API Key
-        const shizokeys = 'shizo';
-
-        // Fetch dare text from the API
-        const res = await fetch(`https://shizoapi.onrender.com/api/texts/dare?apikey=${shizokeys}`);
-        
-        if (!res.ok) {
-            console.error(`API request failed with status ${res.status}`);
-            throw new Error(`API request failed with status ${res.status}`);
-        }
-
-        const json = await res.json();
-
-        if (!json.result) {
-            console.error("Invalid API response: No 'result' field found.");
-            throw new Error("Invalid API response: No 'result' field found.");
-        }
-
-        // Format the dare message
-        const dareText = `${json.result}`;
-
-        // Send the dare to the chat
-        await conn.sendMessage(from, { 
-            text: dareText, 
-            mentions: [m.sender] 
-        }, { quoted: m });
+        const text = await firstOf(async () => (await qapi("/fun/dare")).challenge, () => shizo("dare"));
+        await conn.sendMessage(from, { text: `🎯 *DARE*\n\n${text}` }, { quoted: m });
 
     } catch (error) {
         console.error("Error in dare command:", error);
@@ -185,23 +126,8 @@ cmd({
 }, 
 async (conn, mek, m, { from, reply }) => {
     try {
-        // Fetch pickup line from the API
-        const res = await fetch('https://api.popcat.xyz/pickuplines');
-        
-        if (!res.ok) {
-            throw new Error(`API request failed with status ${res.status}`);
-        }
-
-        const json = await res.json();
-
-        // Log the API response (for debugging purposes)
-        console.log('JSON response:', json);
-
-        // Format the pickup line message
-        const pickupLine = `*Here's a pickup line for you:*\n\n"${json.pickupline}"\n\n> *BOSS-𝐌𝐃*`;
-
-        // Send the pickup line to the chat
-        await conn.sendMessage(from, { text: pickupLine }, { quoted: m });
+        const line = await firstOf(pickup, () => shizo("flirt"));
+        await conn.sendMessage(from, { text: `*Here's a pickup line for you:*\n\n"${line}"\n\n> *BOSS-𝐌𝐃*` }, { quoted: m });
 
     } catch (error) {
         console.error("Error in pickupline command:", error);

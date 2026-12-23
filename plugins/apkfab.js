@@ -128,67 +128,18 @@ cmd({
 ╚══════════════════════════════╝`);
 
         // Call the API
-        const apiUrl = `https://arslan-apis.vercel.app/download/apkfab?url=${encodeURIComponent(selectedApp.url)}`;
-        
         try {
-            const response = await axios.get(apiUrl, { timeout: 10000 });
-            
-            if (response.data && response.data.status === true) {
-                // Success response
-                const successMsg = `╔══════════════════════════════╗
-║      ✅ *APP FOUND* ✅       ║
-╠══════════════════════════════╣
-║  ✦ *App* : ${selectedApp.name}
-║  ✦ *Package* : ${selectedApp.package}
-║  ✦ *Status* : Available
-║  ✦ *Creator* : ${response.data.creator || '@Arslan-MD'}
-╠══════════════════════════════╣
-║  📥 *DOWNLOAD LINK* 📥       ║
-║  ━━━━━━━━━━━━━━━━━━━━━━━━  ║
-║  ${selectedApp.url}
-╠══════════════════════════════╣
-║  ⚠️ *Note*:                  ║
-║  • Click link to download   ║
-║  • Enable unknown sources   ║
-║  • Install normally         ║
-╚══════════════════════════════╝
-╔══════════════════════════════╗
-║  📦 *${config.BOT_NAME}* 📦  ║
-║  🔥 APK Downloader 🔥        ║
-╚══════════════════════════════╝`;
-
-                await conn.sendMessage(
-                    from,
-                    {
-                        image: { url: APK_IMAGE },
-                        caption: successMsg,
-                        contextInfo: {
-                            mentionedJid: [m.sender],
-                            forwardingScore: 999,
-                            isForwarded: true
-                        }
-                    },
-                    { quoted: mek }
-                );
-
-                // Send direct link as button
-                await conn.sendMessage(from, {
-                    text: `📦 *Download ${selectedApp.name}*\n\n🔗 Link: ${selectedApp.url}\n\n💡 Click the link above to download.`,
-                    contextInfo: {
-                        externalAdReply: {
-                            title: `📦 ${selectedApp.name}`,
-                            body: "Click to Download APK",
-                            thumbnailUrl: APK_IMAGE,
-                            mediaType: 1,
-                            sourceUrl: selectedApp.url
-                        }
-                    }
-                }, { quoted: mek });
-
-            } else {
-                // API returned false status
-                throw new Error("API returned invalid response");
-            }
+            const { data } = await axios.get(`https://ws75.aptoide.com/api/7/apps/search/query=${encodeURIComponent(selectedApp.package)}/limit=10`, { timeout: 20000 });
+            const app = (data?.datalist?.list || []).find(a => a.package === selectedApp.package);
+            if (!app?.file?.path) throw new Error("Not on Aptoide");
+            const mb = (app.size / 1048576).toFixed(1);
+            if (app.size > 500 * 1048576) throw new Error("File too big");
+            await conn.sendMessage(from, {
+                document: { url: app.file.path },
+                mimetype: "application/vnd.android.package-archive",
+                fileName: `${app.name}.apk`,
+                caption: `📦 *${app.name}*\n🏷️ *Version:* ${app.file.vername}\n💾 *Size:* ${mb} MB\n\n> *${config.BOT_NAME}*`
+            }, { quoted: mek });
 
         } catch (apiError) {
             console.error("API Error:", apiError);

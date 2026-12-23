@@ -1,7 +1,7 @@
 
 
 const axios = require("axios");
-const config = require('../config');
+const { firstOf } = require('../lib/qapi');
 const { cmd } = require('../command');
 
 cmd({
@@ -24,13 +24,22 @@ async (conn, mek, m, {
   }
 
   try {
-    // created by jawad tech 
-    const response = await axios.get(`https://api.davidcyriltech.my.id/ssweb?url=${q}`);
-    const screenshotUrl = response.data.screenshotUrl;
+    const target = /^https?:\/\//i.test(q) ? q : `https://${q}`;
+    const isImage = async url => {
+      const r = await axios.get(url, { responseType: 'arraybuffer', timeout: 60000 });
+      return /^image\//.test(r.headers['content-type'] || '') ? Buffer.from(r.data) : null;
+    };
+    const shot = await firstOf(
+      () => isImage(`https://image.thum.io/get/width/1200/noanimate/${target}`),
+      async () => {
+        const { data } = await axios.get('https://api.davidcyriltech.my.id/ssweb', { params: { url: target }, timeout: 30000 });
+        return data?.screenshotUrl && isImage(data.screenshotUrl);
+      }
+    );
 
     // give credit and use
     const imageMessage = {
-      image: { url: screenshotUrl },
+      image: shot,
       caption: "*WEB SS DOWNLOADER*\n\n> *𝐵𝒪𝒮𝒮-𝑀𝒟*",
       contextInfo: {
         mentionedJid: [m.sender],

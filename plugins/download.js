@@ -173,7 +173,7 @@ cmd({
 
     await conn.sendMessage(from, { react: { text: "⏳", key: m.key } });
 
-    const apiUrl = `http://ws75.aptoide.com/api/7/apps/search/query=${q}/limit=1`;
+    const apiUrl = `https://ws75.aptoide.com/api/7/apps/search/query=${encodeURIComponent(q)}/limit=1`;
     const response = await axios.get(apiUrl);
     const data = response.data;
 
@@ -189,7 +189,7 @@ cmd({
 ┃ 🏋 *Size:* ${appSize} MB
 ┃ 📦 *Package:* ${app.package}
 ┃ 📅 *Updated On:* ${app.updated}
-┃ 👨‍💻 *Developer:* ${app.developer.name}
+┃ 👨‍💻 *Developer:* ${(app.developer?.name || "N/A")}
 ╰━━━━━━━━━━━━━━━┈⊷
 🔗 **© 𝙿𝙾𝚆𝙴𝚁𝙴𝙳 𝙱𝚈 boss𝙼𝙸мυℓтιρℓє ρσωєяƒυℓ ωнαтѕαρρ вσт ❣️*`;
 

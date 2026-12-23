@@ -1,40 +1,28 @@
-const axios = require("axios");
-const { cmd, commands } = require("../command");
+const yts = require("yt-search");
+const { cmd } = require("../command");
+const { ytAudio } = require("../lib/qapi");
 
 cmd({
     pattern: "ringtone",
     alias: ["ringtones", "ring"],
-    desc: "Get a random ringtone from the API.",
+    desc: "Search and download a ringtone.",
     react: "🎵",
-    category: "fun",
+    category: "download",
     filename: __filename,
 },
-async (conn, mek, m, { from, reply, args }) => {
+async (conn, mek, m, { from, reply, q }) => {
     try {
-        const query = args.join(" ");
-        if (!query) {
-            return reply("Please provide a search query! Example: .ringtone Suna");
-        }
-
-        const { data } = await axios.get(`https://www.dark-yasiya-api.site/download/ringtone?text=${encodeURIComponent(query)}`);
-
-        if (!data.status || !data.result || data.result.length === 0) {
-            return reply("No ringtones found for your query. Please try a different keyword.");
-        }
-
-        const randomRingtone = data.result[Math.floor(Math.random() * data.result.length)];
-
-        await conn.sendMessage(
-            from,
-            {
-                audio: { url: randomRingtone.dl_link },
-                mimetype: "audio/mpeg",
-                fileName: `${randomRingtone.title}.mp3`,
-            },
-            { quoted: m }
-        );
-    } catch (error) {
-        console.error("Error in ringtone command:", error);
-        reply("Sorry, something went wrong while fetching the ringtone. Please try again later.");
+        if (!q) return reply("🎵 *Istemal:* .ringtone <naam>");
+        const { videos } = await yts(`${q} ringtone`);
+        const pick = videos.find(v => v.seconds > 0 && v.seconds <= 90);
+        if (!pick) return reply("❌ Is naam ki ringtone nahi mili.");
+        await conn.sendMessage(from, {
+            audio: { url: await ytAudio(pick.url) },
+            mimetype: "audio/mpeg",
+            fileName: `${pick.title}.mp3`
+        }, { quoted: mek });
+    } catch (e) {
+        console.error("ringtone:", e.message);
+        reply("❌ Ringtone nahi mil saki, thori dair baad try karo.");
     }
 });

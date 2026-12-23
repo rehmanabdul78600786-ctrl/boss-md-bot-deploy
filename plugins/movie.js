@@ -30,7 +30,7 @@ async (conn, mek, m, { from, reply, sender, args }) => {
         const dec = `
 🎬 *${movie.title}* (${movie.year}) ${movie.rated || ''}
 
-⭐ *IMDb:* ${movie.imdbRating || 'N/A'} | 🍅 *Rotten Tomatoes:* ${movie.ratings.find(r => r.source === 'Rotten Tomatoes')?.value || 'N/A'} | 💰 *Box Office:* ${movie.boxoffice || 'N/A'}
+⭐ *IMDb:* ${movie.imdbRating || 'N/A'} | 🍅 *Rotten Tomatoes:* ${(movie.ratings || []).find(r => (r.Source || r.source) === 'Rotten Tomatoes')?.Value || 'N/A'} | 💰 *Box Office:* ${movie.boxoffice || 'N/A'}
 
 📅 *Released:* ${new Date(movie.released).toLocaleDateString()}
 ⏳ *Runtime:* ${movie.runtime}

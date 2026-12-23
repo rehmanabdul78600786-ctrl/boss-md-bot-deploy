@@ -1,47 +1,22 @@
-const { cmd, commands } = require('../command');
-const axios = require('axios');
+const { cmd } = require('../command');
+const { qapi } = require('../lib/qapi');
 
 cmd({
-  'pattern': "couplepp",
-  'alias': ["couple", "cpp"],
-  'react': '💑',
-  'desc': "Get a male and female couple profile picture.",
-  'category': "image",
-  'use': ".couplepp",
-  'filename': __filename
-}, async (conn, m, store, {
-  from,
-  args,
-  reply
-}) => {
+  pattern: "couplepp",
+  alias: ["couple", "cpp"],
+  react: '💑',
+  desc: "Get matching couple profile pictures.",
+  category: "image",
+  use: ".couplepp",
+  filename: __filename
+}, async (conn, mek, m, { from, reply }) => {
   try {
-    reply("*💑 Fetching couple profile pictures...*");
-    
-    const response = await axios.get("https://api.davidcyriltech.my.id/couplepp");
-
-    if (!response.data || !response.data.success) {
-      return reply("❌ Failed to fetch couple profile pictures. Please try again later.");
-    }
-
-    const malePp = response.data.male;
-    const femalePp = response.data.female;
-
-    if (malePp) {
-      await conn.sendMessage(from, {
-        'image': { 'url': malePp },
-        'caption': "👨 Male Couple Profile Picture"
-      }, { 'quoted': m });
-    }
-
-    if (femalePp) {
-      await conn.sendMessage(from, {
-        'image': { 'url': femalePp },
-        'caption': "👩 Female Couple Profile Picture"
-      }, { 'quoted': m });
-    }
-
-  } catch (error) {
-    console.error(error);
-    reply("❌ An error occurred while fetching the couple profile pictures.");
+    const res = await qapi('/search/pinterestsearch', { q: 'cartoon couple matching dp', limit: 20 });
+    const pins = (res.data || []).filter(p => p.image).sort(() => Math.random() - 0.5).slice(0, 2);
+    if (!pins.length) return reply("❌ Couple DP nahi mili, dobara try karo.");
+    for (const p of pins) await conn.sendMessage(from, { image: { url: p.image }, caption: "💑 *COUPLE DP*" }, { quoted: mek });
+  } catch (e) {
+    console.error('couplepp:', e.message);
+    reply("❌ Couple DP nahi mili, thori dair baad try karo.");
   }
 });

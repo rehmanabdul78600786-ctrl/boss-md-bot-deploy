@@ -1,5 +1,6 @@
 const { cmd } = require('../command');
-const axios = require('axios');
+const yts = require('yt-search');
+const { card } = require('../lib/style');
 
 cmd({
   pattern: "ytstalk",
@@ -8,39 +9,23 @@ cmd({
   react: "🔍",
   category: "search",
   filename: __filename
-}, async (conn, m, store, { from, quoted, q, reply }) => {
+}, async (conn, mek, m, { from, q, reply }) => {
   try {
-    if (!q) {
-      return reply("❌ Please provide a valid YouTube channel username or ID.");
-    }
-
-    await conn.sendMessage(from, {
-      react: { text: "⏳", key: m.key }
-    });
-
-    const apiUrl = `https://delirius-apiofc.vercel.app/tools/ytstalk?channel=${encodeURIComponent(q)}`;
-    const { data } = await axios.get(apiUrl);
-
-    if (!data || !data.status || !data.data) {
-      return reply("⚠️ Failed to fetch YouTube channel details. Ensure the username or ID is correct.");
-    }
-
-    const yt = data.data;
-    const caption = `╭━━━〔 *YOUTUBE STALKER* 〕━━━⊷\n`
-      + `┃👤 *Username:* ${yt.username}\n`
-      + `┃📊 *Subscribers:* ${yt.subscriber_count}\n`
-      + `┃🎥 *Videos:* ${yt.video_count}\n`
-      + `┃🔗 *Channel Link:* (${yt.channel})\n`
-      + `╰━━━⪼\n\n`
-      + `🔹 *𝗕𝗼𝘀𝘀-𝗺𝗱*`;
-
-    await conn.sendMessage(from, {
-      image: { url: yt.avatar },
-      caption: caption
-    }, { quoted: m });
-
-  } catch (error) {
-    console.error("Error:", error);
-    reply("❌ An error occurred while processing your request. Please try again.");
+    if (!q) return reply("🔍 *Istemal:* .ytstalk <channel name>");
+    const res = await yts(q);
+    const ch = (res.channels || res.accounts || [])[0];
+    if (!ch) return reply("❌ Channel nahi mila. Poora naam likho.");
+    const caption = card('📺 YOUTUBE CHANNEL', [
+      `┃ 👤 *Name:* ${ch.name || ch.title}`,
+      ch.subCountLabel ? `┃ 📊 *Subscribers:* ${ch.subCountLabel}` : null,
+      ch.videoCount ? `┃ 🎥 *Videos:* ${ch.videoCountLabel || ch.videoCount}` : null,
+      `┃ 🔗 ${ch.url}`
+    ].filter(Boolean).join('\n'));
+    let image = ch.image || ch.thumbnail;
+    if (image && image.startsWith('//')) image = 'https:' + image;
+    await conn.sendMessage(from, image ? { image: { url: image }, caption } : { text: caption }, { quoted: mek });
+  } catch (e) {
+    console.error('ytstalk:', e.message);
+    reply("❌ Channel ki maloomat nahi mil saki.");
   }
 });

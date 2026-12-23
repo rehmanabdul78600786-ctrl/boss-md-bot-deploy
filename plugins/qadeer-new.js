@@ -2,6 +2,7 @@
 const { cmd } = require('../command');
 const { qapi, firstOf, pickUrl, uploadBuffer, isUrl } = require('../lib/qapi');
 const { textOf } = require('../lib/ai');
+const googleTTS = require('google-tts-api');
 const { card, render, listOf, FOOTER } = require('../lib/style');
 
 const added = [];
@@ -96,8 +97,7 @@ for (const [pattern, label, path, key] of [
   });
 }
 add('ai', 'speak', ['aitts'], '🗣️', '<text>', 'Text to AI voice', async ({ q, send }) => {
-  const url = pickUrl(await qapi('/ai/tts', { text: q }), 'audio');
-  if (!url) throw new Error('No audio');
+  const url = await firstOf(async () => pickUrl(await qapi('/ai/tts', { text: q }), 'audio'), async () => googleTTS.getAudioUrl(q.slice(0, 200), { lang: 'en' }));
   await send({ audio: { url }, mimetype: 'audio/mpeg' });
 });
 

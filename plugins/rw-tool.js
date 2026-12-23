@@ -1,5 +1,6 @@
 const { cmd } = require("../command");
-const axios = require("axios");
+const { qapi } = require("../lib/qapi");
+const { card } = require("../lib/style");
 
 cmd({
   pattern: "rw",
@@ -9,21 +10,20 @@ cmd({
   category: "wallpapers",
   use: ".rw <keyword>",
   filename: __filename
-}, async (conn, m, store, { from, args, reply }) => {
+}, async (conn, mek, m, { from, q, reply }) => {
+  const query = q || "nature";
   try {
-    const query = args.join(" ") || "random";
-    const apiUrl = `https://pikabotzapi.vercel.app/random/randomwall/?apikey=anya-md&query=${encodeURIComponent(query)}`;
-
-    const { data } = await axios.get(apiUrl);
-    
-    if (data.status && data.imgUrl) {
-      const caption = `🌌 *Random Wallpaper: ${query}*\n\n> *𝘽𝙊𝙎𝙎-𝙈𝘿*`;
-      await conn.sendMessage(from, { image: { url: data.imgUrl }, caption }, { quoted: m });
-    } else {
-      reply(`❌ No wallpaper found for *"${query}"*.`);
+    const { images } = await qapi('/search/wallpaper', { q: query });
+    // Some image hosts block bots, so try a few different ones.
+    const picks = images.map(i => i.url).filter(Boolean).sort(() => Math.random() - 0.5).slice(0, 4);
+    for (const url of picks) {
+      try {
+        return await conn.sendMessage(from, { image: { url }, caption: card('🌌 WALLPAPER', `┃ ▸ *Search:* ${query}`) }, { quoted: mek });
+      } catch (_) {}
     }
-  } catch (error) {
-    console.error("Wallpaper Error:", error);
-    reply("❌ An error occurred while fetching the wallpaper. Please try again.");
+    reply(`❌ *${query}* ka wallpaper nahi mila.`);
+  } catch (e) {
+    console.error("Wallpaper:", e.message);
+    reply("❌ Wallpaper nahi mila, thori dair baad try karo.");
   }
 });
