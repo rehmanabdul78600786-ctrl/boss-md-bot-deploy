@@ -77,7 +77,7 @@ add('tools', 'ytservers', [], '🩺', '', 'Which YouTube servers work', info('�
 // ---------- Search ----------
 for (const [name, path, title, extra] of [
   ['ytsearch1', '/search/youtube', '📺 YOUTUBE', { limit: 5 }], ['ytsearch2', '/search/youtubev2', '📺 YOUTUBE', { limit: 5 }], ['ytsearch3', '/search/youtubev3', '📺 YOUTUBE'],
-  ['ytsearch4', '/search/yts', '📺 YOUTUBE', { limit: 5 }], ['ytsearch5', '/api/search/youtube', '📺 YOUTUBE'],
+  ['ytsearch4', '/api/search/youtube', '📺 YOUTUBE'],
   ['scsearch', '/api/search/soundcloud', '☁️ SOUNDCLOUD'], ['spotifysearch2', '/search/spotifyv2', '🟢 SPOTIFY', { type: 'track' }],
   ['pinsearch', '/search/pinterest', '📌 PINTEREST'], ['wikisearch', '/search/wikipedia', '📖 WIKIPEDIA', { limit: 5 }],
 ]) add('search', name, [], '🔎', '<naam>', `Search ${title}`, infoWithImage(title, path, search(extra)));
