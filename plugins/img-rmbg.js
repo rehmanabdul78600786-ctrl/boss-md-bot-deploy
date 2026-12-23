@@ -4,6 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require("path");
 const { cmd } = require("../command");
+const { firstOf, mediaFrom, client } = require("../lib/qapi");
 
 // Helper function to format bytes
 function formatBytes(bytes) {
@@ -64,12 +65,15 @@ cmd({
     }
 
     // Scan the image using the API
-    const apiUrl = `https://apis.davidcyriltech.my.id/removebg?url=${encodeURIComponent(imageUrl)}`;
-    const response = await axios.get(apiUrl, { responseType: "arraybuffer" });
-
-    if (!response || !response.data) {
-      return reply("Error: The API did not return a valid image. Try again later.");
-    }
+    const fetchImage = async url => {
+      const res = await client.get(url, { responseType: "arraybuffer" });
+      return /^image\//.test(res.headers["content-type"] || "") ? res : null;
+    };
+    const response = await firstOf(
+      async () => fetchImage(await mediaFrom('/ai/removebg', { image: imageUrl }, 'image')()),
+      async () => fetchImage(await mediaFrom('/ai/removebgv2', { image: imageUrl }, 'image')()),
+      () => fetchImage(`https://apis.davidcyriltech.my.id/removebg?url=${encodeURIComponent(imageUrl)}`)
+    );
 
     const imageBuffer = Buffer.from(response.data, "binary");
 

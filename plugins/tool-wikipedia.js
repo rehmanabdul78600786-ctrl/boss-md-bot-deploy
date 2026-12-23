@@ -1,12 +1,12 @@
 const { cmd, commands } = require("../command");
-const { fetchJson } = require("../lib/functions");
-const { translate } = require("@vitalets/google-translate-api");
+const axios = require('axios');
+const { qapi } = require('../lib/qapi');
 
 cmd({
   pattern: "wikipedia",
   alias: ["wiki"],
   react: "📖",
-  desc: "Fetch Wikipedia information and translate to English.",
+  desc: "Fetch Wikipedia information.",
   category: "information",
   filename: __filename
 }, async (conn, mek, m, { from, quoted, body, isCmd, command, args, q, isGroup, sender, reply }) => {
@@ -17,21 +17,19 @@ cmd({
 
     await reply("Searching Wikipedia...");
 
-    const response = await fetchJson(`https://api.siputzx.my.id/api/s/wikipedia?query=${encodeURIComponent(q)}`);
+    const { results } = await qapi('/search/wikipedia', { q, limit: 1 });
+    if (!results?.length) return reply("No results found for your query.");
+    const page = results[0];
+    // Full intro text comes from Wikipedia itself
+    const summary = await axios.get(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.title)}`, {
+      timeout: 15000, headers: { 'User-Agent': 'BOSS-MD/5.0' }
+    }).then(r => r.data.extract).catch(() => null);
+    const thumb = page.thumbnail;
 
-    if (!response.status || !response.data) {
-      return reply("No results found for your query.");
-    }
-
-    const { wiki, thumb } = response.data;
-
-    // Translate the Wikipedia text to English
-    const translated = await translate(wiki, { to: "en" });
-
-    let message = `📖 *Wikipedia Result*\n\n📝 *Query:* ${q}\n\n${translated.text}`;
+    const message = `📖 *${page.title}*\n_${page.description || ''}_\n\n${summary || page.excerpt}\n\n🔗 ${page.url}`;
 
     if (thumb) {
-      await conn.sendMessage(m.chat, {
+      await conn.sendMessage(from, {
         image: { url: thumb },
         caption: message
       });

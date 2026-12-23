@@ -1,12 +1,23 @@
 const { cmd } = require('../command')
 const axios = require('axios')
 const yts = require('yt-search')
+const { spawn } = require('child_process')
+const { ytVideo } = require('../lib/qapi')
 const fs = require('fs')
 const path = require('path')
 const ffmpeg = require('fluent-ffmpeg')
 const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path
 
 ffmpeg.setFfmpegPath(ffmpegPath)
+
+// WhatsApp needs H.264/yuv420p. If the file already is, skip the slow re-encode.
+const isWhatsAppReady = file => new Promise(resolve => {
+    let log = ''
+    const p = spawn(ffmpegPath, ['-hide_banner', '-i', file])
+    p.stderr.on('data', d => { log += d })
+    p.on('error', () => resolve(false))
+    p.on('close', () => resolve(/Video: h264[^\n]*yuv420p[(,]/.test(log) && (!/Audio:/.test(log) || /Audio: aac/.test(log))))
+})
 
 cmd({
     pattern: "video",
@@ -48,15 +59,7 @@ cmd({
             caption
         }, { quoted: mek })
 
-        // 🎥 API (Arslan)
-        const api = `https://arslan-apis.vercel.app/download/ytmp4?url=${encodeURIComponent(vid.url)}`
-        const res = await axios.get(api, { timeout: 60000 })
-
-        if (!res.data?.status || !res.data?.result?.download?.url) {
-            return reply("❌ *Video API failed*")
-        }
-
-        const videoUrl = res.data.result.download.url
+        const videoUrl = await ytVideo(vid.url)
 
         // 📂 temp
         const tempDir = path.join(__dirname, '../temp')
@@ -81,25 +84,21 @@ cmd({
         })
 
         // 🛠️ FFMPEG FIX (BLACK SCREEN SOLUTION)
+        const ready = await isWhatsAppReady(rawPath)
         await new Promise((resolve, reject) => {
-            ffmpeg(rawPath)
-                .outputOptions([
-                    '-map 0:v:0',
-                    '-map 0:a:0?',
-                    '-movflags +faststart',
+            const job = ffmpeg(rawPath).outputOptions(['-map 0:v:0', '-map 0:a:0?', '-movflags +faststart'])
+            if (ready) {
+                job.outputOptions(['-c copy'])
+            } else {
+                job.outputOptions([
+                    '-preset veryfast',
                     '-pix_fmt yuv420p',
                     '-vf scale=trunc(iw/2)*2:trunc(ih/2)*2',
                     '-profile:v baseline',
-                    '-level 3.0'
-                ])
-                .videoCodec('libx264')
-                .audioCodec('aac')
-                .audioBitrate('128k')
-                .videoBitrate('900k')
-                .format('mp4')
-                .on('end', resolve)
-                .on('error', reject)
-                .save(finalPath)
+                    '-level 3.1'
+                ]).videoCodec('libx264').audioCodec('aac').audioBitrate('128k').videoBitrate('900k')
+            }
+            job.format('mp4').on('end', resolve).on('error', reject).save(finalPath)
         })
 
         // 📤 Send video

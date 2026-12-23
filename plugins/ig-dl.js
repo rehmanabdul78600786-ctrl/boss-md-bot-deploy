@@ -1,5 +1,6 @@
 const { cmd } = require('../command');
 const axios = require('axios');
+const { qapi, isUrl } = require('../lib/qapi');
 
 cmd({
     pattern: "igdl",
@@ -17,7 +18,21 @@ async (conn, mek, m, { from, q, reply }) => {
 
         let mediaList = [];
 
-        try {
+        for (const path of ['/downloader/instagram', '/downloader/igdlv2', '/downloader/igdlv3']) {
+            if (mediaList.length) break;
+            try {
+                const res = await qapi(path, { url: q });
+                const list = Array.isArray(res) ? res : [res.media, res.medias, res.data, res.urls, res.downloads, res.items, res.links].find(Array.isArray) || [res];
+                mediaList = list.map(v => {
+                    const url = isUrl(v) ? v : v?.downloadUrl || v?.download_url || v?.url || v?.video || v?.image;
+                    const kind = String(v?.kind || v?.type || '');
+                    const isImage = /image|photo/i.test(kind) || (!/video/i.test(kind) && /\.(jpe?g|png|webp)(\?|$)/i.test(url || ''));
+                    return { type: isImage ? 'image' : 'video', url };
+                }).filter(v => isUrl(v.url) && !/instagram\.com\/(p|reel|tv|stories)\//i.test(v.url));
+            } catch (_) {}
+        }
+
+        if (!mediaList.length) try {
             const res = await axios.get(`https://api-aswin-sparky.koyeb.app/api/downloader/igdl?url=${encodeURIComponent(q)}`);
             if (res.data?.status && res.data.data?.length) mediaList = res.data.data;
         } catch (_) {}

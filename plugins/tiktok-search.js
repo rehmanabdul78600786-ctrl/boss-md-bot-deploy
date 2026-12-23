@@ -1,5 +1,6 @@
 const fetch = require("node-fetch");
 const { cmd } = require("../command");
+const { firstOf, qapi, pickUrl } = require("../lib/qapi");
 
 cmd({
   pattern: "tiktoksearch",
@@ -23,16 +24,23 @@ cmd({
   try {
     reply(`🔎 Searching TikTok for: *${query}*`);
     
-    const response = await fetch(`https://apis-starlights-team.koyeb.app/starlight/tiktoksearch?text=${encodeURIComponent(query)}`);
-    const data = await response.json();
-
-    if (!data || !data.data || data.data.length === 0) {
-      await store.react('❌');
-      return reply("❌ No results found for your query. Please try with a different keyword.");
-    }
+    const list = await firstOf(
+      async () => {
+        const res = await qapi('/api/search/tiktok', { q: query, limit: 7 }, { method: 'POST' });
+        const items = Array.isArray(res) ? res : [res.results, res.videos, res.data, res.items].find(Array.isArray) || [];
+        return items.map(v => ({
+          title: v.title || v.desc || query,
+          author: typeof v.author === 'object' ? v.author?.nickname || v.author?.username : v.author,
+          duration: v.duration,
+          link: v.link || v.share_url || v.url || '',
+          nowm: v.nowm || v.play || v.no_watermark || pickUrl(v.videos || v.media, 'video')
+        })).filter(v => v.nowm);
+      },
+      async () => (await (await fetch(`https://apis-starlights-team.koyeb.app/starlight/tiktoksearch?text=${encodeURIComponent(query)}`)).json()).data
+    );
 
     // Get up to 7 random results
-    const results = data.data.slice(0, 7).sort(() => Math.random() - 0.5);
+    const results = list.slice(0, 7).sort(() => Math.random() - 0.5);
 
     for (const video of results) {
       const message = `🌸 *TikTok Video Result*:\n\n`

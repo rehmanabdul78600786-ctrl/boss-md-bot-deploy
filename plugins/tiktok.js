@@ -1,5 +1,6 @@
 const { cmd } = require('../command');
 const axios = require('axios');
+const { qapi, pickUrl } = require('../lib/qapi');
 
 cmd({
     pattern: "tiktok",
@@ -20,6 +21,18 @@ async (conn, mek, m, { from, q, reply }) => {
         let title = '';
 
         try {
+            const r0 = await qapi('/downloader/tiktok', { url: q });
+            if (r0.photos?.length) {
+                for (const photo of r0.photos) {
+                    await conn.sendMessage(from, { image: { url: pickUrl(photo, 'image') }, caption: r0.title || '' }, { quoted: m });
+                }
+                return await conn.sendMessage(from, { react: { text: "✅", key: m.key } });
+            }
+            videoUrl = pickUrl(r0.videos || r0.media, 'video');
+            title = r0.title || '';
+        } catch (_) {}
+
+        if (!videoUrl) try {
             const r1 = await axios.post('https://www.tikwm.com/api/', new URLSearchParams({ url: q, hd: 1 }), { timeout: 15000 });
             if (r1.data?.code === 0 && r1.data?.data?.play) {
                 videoUrl = r1.data.data.play;

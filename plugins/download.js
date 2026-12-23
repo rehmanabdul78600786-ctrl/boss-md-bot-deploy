@@ -5,11 +5,12 @@ try { ({ facebook } = require("@mrnima/facebook-downloader")); } catch (e) { con
 const cheerio = require("cheerio");
 const { igdl } = require("ruhend-scraper");
 const axios = require("axios");
+const { qapi, firstOf, pickUrl, mediaFrom } = require('../lib/qapi');
 const { cmd, commands } = require('../command');
 
 cmd({
   pattern: "ig7",
-  alias: ["insta8", "Instagram9"],
+  alias: ["insta8", "instagram9"],
   desc: "To download Instagram videos.",
   react: "🎥",
   category: "download",
@@ -24,15 +25,14 @@ cmd({
       react: { text: "⏳", key: m.key }
     });
 
-    const response = await axios.get(`https://insta-down.apis-bj-devs.workers.dev/?url=${q}`);
-    const data = response.data;
-
-    if (!data || data.status !== 200 || !data.downloadUrl) {
-      return reply("⚠️ Failed to fetch Instagram video. Please check the link and try again.");
-    }
+    const videoUrl = await firstOf(
+      mediaFrom('/downloader/igdlv2', { url: q }, 'video'),
+      mediaFrom('/downloader/instagram', { url: q }, 'video'),
+      async () => (await axios.get('https://insta-down.apis-bj-devs.workers.dev/', { params: { url: q }, timeout: 30000 })).data?.downloadUrl
+    );
 
     await conn.sendMessage(from, {
-      video: { url: data.downloadUrl },
+      video: { url: videoUrl },
       mimetype: "video/mp4",
       caption: "📥 *Instagram Video Downloaded Successfully!*"
     }, { quoted: m });
@@ -67,91 +67,20 @@ cmd({
       react: { text: '⏳', key: m.key }
     });
 
-    const response = await axios.get(`https://www.dark-yasiya-api.site/download/twitter?url=${q}`);
-    const data = response.data;
-
-    if (!data || !data.status || !data.result) {
-      return reply("⚠️ Failed to retrieve Twitter video. Please check the link and try again.");
-    }
-
-    const { desc, thumb, video_sd, video_hd } = data.result;
-
-    const caption = `╭━━━〔 *TWITTER DOWNLOADER* 〕━━━⊷\n`
-      + `┃▸ *Description:* ${desc || "No description"}\n`
-      + `╰━━━⪼\n\n`
-      + `📹 *Download Options:*\n`
-      + `1️⃣  *SD Quality*\n`
-      + `2️⃣  *HD Quality*\n`
-      + `🎵 *Audio Options:*\n`
-      + `3️⃣  *Audio*\n`
-      + `4️⃣  *Document*\n`
-      + `5️⃣  *Voice*\n\n`
-      + `📌 *Reply with the number to download your choice.*`;
-
-    const sentMsg = await conn.sendMessage(from, {
-      image: { url: thumb },
-      caption: caption
-    }, { quoted: m });
-
-    const messageID = sentMsg.key.id;
-
-    conn.ev.on("messages.upsert", async (msgData) => {
-      const receivedMsg = msgData.messages[0];
-      if (!receivedMsg.message) return;
-
-      const receivedText = receivedMsg.message.conversation || receivedMsg.message.extendedTextMessage?.text;
-      const senderID = receivedMsg.key.remoteJid;
-      const isReplyToBot = receivedMsg.message.extendedTextMessage?.contextInfo?.stanzaId === messageID;
-
-      if (isReplyToBot) {
-        await conn.sendMessage(senderID, {
-          react: { text: '⬇️', key: receivedMsg.key }
-        });
-
-        switch (receivedText) {
-          case "1":
-            await conn.sendMessage(senderID, {
-              video: { url: video_sd },
-              caption: "📥 *Downloaded in SD Quality*"
-            }, { quoted: receivedMsg });
-            break;
-
-          case "2":
-            await conn.sendMessage(senderID, {
-              video: { url: video_hd },
-              caption: "📥 *Downloaded in HD Quality*"
-            }, { quoted: receivedMsg });
-            break;
-
-          case "3":
-            await conn.sendMessage(senderID, {
-              audio: { url: video_sd },
-              mimetype: "audio/mpeg"
-            }, { quoted: receivedMsg });
-            break;
-
-          case "4":
-            await conn.sendMessage(senderID, {
-              document: { url: video_sd },
-              mimetype: "audio/mpeg",
-              fileName: "Twitter_Audio.mp3",
-              caption: "📥 *Audio Downloaded as Document*"
-            }, { quoted: receivedMsg });
-            break;
-
-          case "5":
-            await conn.sendMessage(senderID, {
-              audio: { url: video_sd },
-              mimetype: "audio/mp4",
-              ptt: true
-            }, { quoted: receivedMsg });
-            break;
-
-          default:
-            reply("❌ Invalid option! Please reply with 1, 2, 3, 4, or 5.");
-        }
+    const videoUrl = await firstOf(
+      mediaFrom('/downloader/twitter', { url: q }, 'video'),
+      mediaFrom('/download/twitter/video', { url: q }, 'video'),
+      async () => {
+        const { data } = await axios.get('https://www.dark-yasiya-api.site/download/twitter', { params: { url: q }, timeout: 30000 });
+        return data?.result?.video_hd || data?.result?.video_sd;
       }
-    });
+    );
+
+    await conn.sendMessage(from, {
+      video: { url: videoUrl },
+      mimetype: "video/mp4",
+      caption: "🐦 *TWITTER / X VIDEO*"
+    }, { quoted: m });
 
   } catch (error) {
     console.error("Error:", error);
@@ -183,19 +112,21 @@ cmd({
       react: { text: "⏳", key: m.key }
     });
 
-    // ✅ NEW API
-    const response = await axios.get(`https://arslan-apis.vercel.app/download/mfire?url=${q}`);
-    const data = response.data;
-
-    // ✅ New JSON structure check
-    if (!data || !data.status || !data.result || !data.result.dl_link) {
-      return reply("⚠️ Failed to fetch MediaFire download link. Ensure the link is valid and public.");
-    }
-
-    const { dl_link, fileName, fileType, size, date } = data.result;
+    const info = await firstOf(
+      async () => {
+        const r = await qapi('/downloader/mediafire', { url: q });
+        const dl_link = pickUrl(r, 'file');
+        return dl_link && { dl_link, fileName: r.fileName || r.filename || r.name || r.title, fileType: r.fileType || r.mimetype, size: r.size || r.fileSize, date: r.date || r.uploaded };
+      },
+      async () => {
+        const { data } = await axios.get('https://arslan-apis.vercel.app/download/mfire', { params: { url: q }, timeout: 30000 });
+        return data?.result?.dl_link && data.result;
+      }
+    );
+    const { dl_link, fileName, fileType, size, date } = info;
 
     const file_name = fileName || "mediafire_download";
-    const mime_type = fileType || "application/octet-stream";
+    const mime_type = String(fileType).includes("/") ? fileType : "application/octet-stream";
 
     await conn.sendMessage(from, {
       react: { text: "⬆️", key: m.key }
@@ -300,17 +231,16 @@ cmd({
 
     await conn.sendMessage(from, { react: { text: "⬇️", key: m.key } });
 
-    const apiUrl = `https://api.fgmods.xyz/api/downloader/gdrive?url=${q}&apikey=mnp3grlZ`;
-    const response = await axios.get(apiUrl);
-    const downloadUrl = response.data.result.downloadUrl;
+    const file = await qapi('/downloader/gdrive', { url: q });
+    const downloadUrl = pickUrl(file, 'file');
 
     if (downloadUrl) {
       await conn.sendMessage(from, { react: { text: "⬆️", key: m.key } });
 
       await conn.sendMessage(from, {
         document: { url: downloadUrl },
-        mimetype: response.data.result.mimetype,
-        fileName: response.data.result.fileName,
+        mimetype: file.mimetype || 'application/octet-stream',
+        fileName: file.fileName || file.filename || file.name || 'gdrive_file',
         caption: "*© 𝙿𝙾𝚆𝙴𝚁𝙴𝙳 𝙱𝚈 ꧁༒♛ 𝔅𝔒𝔖𝔖♛༒꧂ ❣️*"
       }, { quoted: m });
 

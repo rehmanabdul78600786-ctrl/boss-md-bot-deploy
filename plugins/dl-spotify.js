@@ -1,5 +1,7 @@
 const { cmd } = require('../command');
 const axios = require('axios');
+const yts = require('yt-search');
+const { firstOf, qapi, pickUrl, ytAudio } = require('../lib/qapi');
 
 cmd({
     pattern: "spotify",
@@ -15,20 +17,34 @@ async (conn, mek, m, { from, q, reply }) => {
 
         await conn.sendMessage(from, { react: { text: "⏳", key: m.key } });
 
-        const searchRes = await axios.get(`https://jerrycoder.oggyapi.workers.dev/spotify?search=${encodeURIComponent(q)}`);
-        if (!searchRes.data?.tracks?.length) return reply("❌ Song not found");
-
-        const song = searchRes.data.tracks[0];
-
-        const dlRes = await axios.get(`https://jerrycoder.oggyapi.workers.dev/dspotify?url=${encodeURIComponent(song.spotifyUrl)}`);
-        if (!dlRes.data?.status || !dlRes.data.download_link) return reply("❌ Download failed");
-
-        const dl = dlRes.data;
+        const link = /open\.spotify\.com/i.test(q);
+        const fromApi = (path, params) => async () => {
+            const res = await qapi(path, params);
+            const url = pickUrl(res, 'audio');
+            return url && !/open\.spotify\.com/.test(url) && { url, title: res.title || res.name };
+        };
+        const song = await firstOf(
+            link ? fromApi('/downloader/spotify', { url: q }) : fromApi('/downloader/spotifyv2', { q }),
+            fromApi('/media/spotify', link ? { url: q } : { query: q }),
+            async () => {
+                if (link) return null;
+                const { data } = await axios.get('https://jerrycoder.oggyapi.workers.dev/spotify', { params: { search: q }, timeout: 20000 });
+                const track = data?.tracks?.[0];
+                if (!track) return null;
+                const dl = await axios.get('https://jerrycoder.oggyapi.workers.dev/dspotify', { params: { url: track.spotifyUrl }, timeout: 30000 });
+                return dl.data?.download_link && { url: dl.data.download_link, title: dl.data.title || track.trackName };
+            },
+            async () => {
+                if (link) return null;
+                const v = (await yts(q)).videos[0];
+                return v && { url: await ytAudio(v.url), title: v.title };
+            }
+        );
 
         await conn.sendMessage(from, {
-            audio: { url: dl.download_link },
+            audio: { url: song.url },
             mimetype: 'audio/mpeg',
-            fileName: `${(dl.title || song.trackName || 'spotify')}.mp3`
+            fileName: `${song.title || 'spotify'}.mp3`
         }, { quoted: m });
 
         await conn.sendMessage(from, { react: { text: "✅", key: m.key } });

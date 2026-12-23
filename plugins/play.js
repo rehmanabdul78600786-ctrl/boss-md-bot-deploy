@@ -1,5 +1,5 @@
 const { cmd } = require('../command');
-const axios = require('axios');
+const { ytAudio } = require('../lib/qapi');
 const yts = require('yt-search');
 
 async function fetchVideoInfo(text) {
@@ -20,13 +20,7 @@ async function fetchVideoInfo(text) {
 }
 
 async function fetchAudioData(videoUrl) {
-    const apiUrl = `https://yt-dl.officialhectormanuel.workers.dev/?url=${encodeURIComponent(videoUrl)}`;
-    const response = await axios.get(apiUrl, {
-        timeout: 15000,
-        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' }
-    });
-    if (!response.data?.status || !response.data?.audio) throw new Error('Invalid API response or no audio available');
-    return response.data;
+    return { audio: await ytAudio(videoUrl) };
 }
 
 cmd({

@@ -1,5 +1,7 @@
 const axios = require("axios");
 const { cmd } = require("../command");
+const { qapi } = require("../lib/qapi");
+const { render } = require("../lib/style");
 
 cmd({
   pattern: "tiktokstalk",
@@ -15,10 +17,11 @@ cmd({
     }
 
     const apiUrl = `https://api.siputzx.my.id/api/stalk/tiktok?username=${encodeURIComponent(q)}`;
-    const { data } = await axios.get(apiUrl);
+    const { data } = await axios.get(apiUrl, { timeout: 20000 }).catch(() => ({ data: {} }));
 
     if (!data.status) {
-      return reply("❌ User not found. Please check the username and try again.");
+      // Old server down: use the new API
+      return reply(render("🎭 TIKTOK PROFILE", await qapi("/social/ttstalk", { username: q.replace(/^@/, "") })));
     }
 
     const user = data.data.user;

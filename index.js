@@ -1,23 +1,3 @@
-// ==================== MEMORY OPTIMIZATION ====================
-global.gc = global.gc || (() => {});
-let memoryCleanInterval = null;
-
-function setupMemoryOptimization() {
-    memoryCleanInterval = setInterval(() => {
-        try {
-            if (global.gc) {
-                global.gc();
-            }
-            const memoryUsage = process.memoryUsage();
-            console.log(`🔄 Memory Cleaned - Heap: ${(memoryUsage.heapUsed / 1024 / 1024).toFixed(2)}MB`);
-        } catch (err) {
-            console.error("Memory cleanup error:", err.message);
-        }
-    }, 30000);
-}
-
-setupMemoryOptimization();
-
 // ==================== ULTRA PRO MAX SPEED BOOSTER ====================
 // 🔥 ADDED BY BOSS-MD OPTIMIZER (NO DELETIONS)
 const speedCache = {
@@ -130,6 +110,8 @@ const clearTempDir = () => {
 setInterval(clearTempDir, 3 * 60 * 1000); // Run every 3 minutes
 
 //===================SESSION-AUTH============================
+// Fresh deploys have no sessions folder; writing creds.json would crash.
+fs.mkdirSync(__dirname + '/sessions', { recursive: true });
 if (!fs.existsSync(__dirname + '/sessions/creds.json')) {
     if (config.SESSION_ID && config.SESSION_ID.trim() !== "") {
         const sessdata = config.SESSION_ID.replace("BOSS-MD~", '');
@@ -192,7 +174,32 @@ const port = process.env.PORT || 9090;
 // the same group-metadata cache (speedCache.groups) and a Map-based command
 // lookup (speedCache.commandsMap) for genuine speed, without duplicating work.
 
+// Load every plugin once, before connecting, so commands work immediately
+// and reconnects don't repeat the work.
+let pluginsLoaded = false;
+function loadPlugins() {
+    if (pluginsLoaded) return;
+    pluginsLoaded = true;
+    const files = fs.readdirSync(path.join(__dirname, 'plugins')).filter(f => f.endsWith('.js'));
+    let ok = 0;
+    for (const file of files) {
+        try { require('./plugins/' + file); ok++; }
+        catch (e) { console.error(`❌ Error loading plugin ${file}:`, e.message); }
+    }
+    const list = require('./command').commands;
+    const map = new Map();
+    for (const c of list) if (c.pattern) map.set(String(c.pattern).toLowerCase(), c);
+    // An alias must never hide another command's real name
+    for (const c of list) for (const a of [].concat(c.alias || [])) {
+        const key = String(a).toLowerCase();
+        if (!map.has(key)) map.set(key, c);
+    }
+    speedCache.commandsMap = map;
+    console.log(`✅ Plugins loaded: ${ok}/${files.length} | commands: ${map.size}`);
+}
+
 async function connectToWA() {
+    loadPlugins();
     console.log("Connecting to WhatsApp ⏳️...");
     
     // ✅ FIXED: Handle session loading errors gracefully
@@ -217,6 +224,11 @@ async function connectToWA() {
         syncFullHistory: false,
         auth: state,
         version,
+        // Reuse cached group info so group replies don't refetch it every time
+        cachedGroupMetadata: async (jid) => {
+            const hit = speedCache.groups.get(jid);
+            return hit && Date.now() - hit.timestamp < 120000 ? hit.data : undefined;
+        },
         // 🔥 OPTIMIZED SETTINGS ADDED
         markOnlineOnConnect: false,
         emitOwnEvents: false,
@@ -236,29 +248,6 @@ async function connectToWA() {
                 setTimeout(connectToWA, 3000); // Faster reconnect
             }
         } else if (connection === 'open') {
-            console.log('🧬 Installing Plugins');
-            try {
-                // Load menu first explicitly so .menu is always registered
-                try { require("./plugins/menu-new.js"); } catch (e) { console.error("❌ Error loading plugin menu-new.js:", e.message); }
-                const plugins = fs.readdirSync("./plugins/");
-                let loadedCount = 0;
-                for (const plugin of plugins) {
-                    if (path.extname(plugin).toLowerCase() == ".js") {
-                        try {
-                            require("./plugins/" + plugin);
-                            loadedCount++;
-                        } catch (pluginErr) {
-                            console.error(`❌ Error loading plugin ${plugin}:`, pluginErr.message);
-                        }
-                    }
-                }
-                const menuCmd = require('./command').commands.find(c => c.pattern === 'menu');
-                console.log(`✅ Plugins installed: ${loadedCount}/${plugins.length} | menu command: ${menuCmd ? 'registered' : 'MISSING'}`);
-                speedCache.commandsMap = null; // rebuild lookup with all plugins
-            } catch (err) {
-                console.error("❌ Plugin loading error:", err);
-            }
-            
             console.log('✅ Bot connected to whatsapp successfully!');
             
             // 🔥 OPTIONAL: WELCOME MESSAGE TO OWNER INBOX (Comment out if not needed)
@@ -297,7 +286,9 @@ async function connectToWA() {
     });
 
     // GROUP EVENTS
+conn.ev.on('groups.update', (updates) => updates.forEach(u => speedCache.groups.delete(u.id)));
 conn.ev.on("group-participants.update", (update) => {
+    speedCache.groups.delete(update.id); // promote/demote must apply at once
     try {
         GroupEvents(conn, update);
     } catch (err) {
@@ -405,7 +396,10 @@ conn.ev.on("group-participants.update", (update) => {
                     .filter(p => p.admin)
                     .flatMap(p => [p.id, p.jid, p.lid, p.phoneNumber].filter(Boolean).map(stripDevice))
                 : [];
-            const senderIdVariants = [sender, message.key.participant, botNumber2, conn.user?.lid, conn.user?.id]
+            // The bot's own IDs count only when the bot itself sent the message;
+            // otherwise every member became "admin" wherever the bot was admin.
+            const senderIdVariants = [sender, message.key.participant, message.key.participantAlt,
+                ...(message.key.fromMe ? [botNumber2, conn.user?.lid, conn.user?.id] : [])]
                 .filter(Boolean).map(stripDevice);
             const isBotAdmins = isGroup
                 ? groupAdmins.includes(stripDevice(botNumber2)) || groupAdmins.some(a => [botNumber2, conn.user?.lid, conn.user?.id].filter(Boolean).map(stripDevice).includes(a))
@@ -479,16 +473,6 @@ conn.ev.on("group-participants.update", (update) => {
             if (isCmd) {
                 const cmdName = body.slice(1).trim().split(" ")[0].toLowerCase();
 
-                // Build the lookup map once, then reuse it (O(1) instead of scanning the array every message)
-                if (!speedCache.commandsMap || !speedCache.commandsMap.has('menu')) {
-                    const list = require('./command').commands;
-                    const map = new Map();
-                    for (const c of list) {
-                        map.set(c.pattern, c);
-                        if (c.alias) for (const a of c.alias) map.set(a, c);
-                    }
-                    speedCache.commandsMap = map;
-                }
                 const cmd = speedCache.commandsMap.get(cmdName);
 
                 if (cmd) {
@@ -768,7 +752,6 @@ setTimeout(() => {
 
 process.on('SIGINT', () => {
     console.log('Cleaning up before exit...');
-    if (memoryCleanInterval) clearInterval(memoryCleanInterval);
     process.exit(0);
 });
 

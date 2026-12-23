@@ -1,6 +1,6 @@
 const { cmd } = require('../command');
 const axios = require('axios');
-const FormData = require('form-data');
+const { firstOf, mediaFrom, uploadBuffer } = require('../lib/qapi');
 
 cmd({
     pattern: "remini",
@@ -23,17 +23,14 @@ async (conn, mek, m, { from, reply }) => {
 
         const buffer = await quotedMsg.download();
 
-        const form = new FormData();
-        form.append('fileToUpload', buffer, { filename: 'image.jpg' });
-        form.append('reqtype', 'fileupload');
-
-        const upload = await axios.post("https://catbox.moe/user/api.php", form, { headers: form.getHeaders() });
-        const imageUrl = upload.data;
-        if (!imageUrl || !imageUrl.startsWith('http')) throw new Error('Upload failed');
-
-        const { data } = await axios.get(`https://omegatech-api.dixonomega.tech/api/tools/remini?url=${encodeURIComponent(imageUrl)}`);
-        const resultUrl = data?.result?.url || data?.url || data?.image;
-        if (!resultUrl) throw new Error('No enhanced image returned');
+        const imageUrl = await uploadBuffer(buffer, 'image.jpg');
+        const resultUrl = await firstOf(
+            mediaFrom('/tools/iloveimg', { image: imageUrl, scale: 2 }, 'image'),
+            async () => {
+                const { data } = await axios.get('https://omegatech-api.dixonomega.tech/api/tools/remini', { params: { url: imageUrl }, timeout: 60000 });
+                return data?.result?.url || data?.url || data?.image;
+            }
+        );
 
         await conn.sendMessage(from, {
             image: { url: resultUrl },

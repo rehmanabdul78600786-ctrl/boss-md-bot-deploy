@@ -1,6 +1,6 @@
 const { cmd } = require("../command");
 const { fetchGif, gifToVideo } = require("../lib/fetchGif");
-const axios = require("axios");
+const { reactionGif } = require("../lib/qapi");
 
 cmd(
     {
@@ -24,7 +24,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/cry";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -64,7 +64,7 @@ cmd(
                 : `> 𝓑𝓞𝓢𝓢-𝓜𝓓🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/cuddle";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -104,7 +104,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/bully";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -144,7 +144,7 @@ cmd(
                 : `>  𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/hug";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -185,7 +185,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/awoo";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -220,7 +220,7 @@ cmd(
             let message = mentionedUser ? `${sender} licked @${mentionedUser.split("@")[0]}` : `${sender} licked themselves!`;
 
             const apiUrl = "https://api.waifu.pics/sfw/lick";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -260,7 +260,7 @@ cmd(
                 : `> 𝓑𝓞𝓢𝓢-𝓜𝓓 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/pat";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -300,7 +300,7 @@ cmd(
                 : `> 𝓑𝓞𝓢𝓢-𝓜𝓓 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/smug";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -340,7 +340,7 @@ cmd(
                 : `> 𝓑𝓞𝓢𝓢-𝓜𝓓 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/bonk";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -381,7 +381,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/yeet";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -421,7 +421,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/blush";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -461,7 +461,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/handhold";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -502,7 +502,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/highfive";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -542,7 +542,7 @@ cmd(
                 : `>  𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/nom";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -582,7 +582,7 @@ cmd(
                 : `>  𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/wave";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -622,7 +622,7 @@ cmd(
                 : `>  𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/smile";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -662,7 +662,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/wink";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -702,7 +702,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/happy";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -742,7 +742,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/glomp";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -782,7 +782,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/bite";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -822,7 +822,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/poke";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -863,7 +863,7 @@ cmd(
                 : `> 𝘽𝙊𝙎𝙎-𝙈𝘿 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/cringe";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -904,7 +904,7 @@ cmd(
                 : `> 𝓑𝓞𝓢𝓢-𝓜𝓓 🖤`;
 
             const apiUrl = "https://api.waifu.pics/sfw/dance";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -950,7 +950,7 @@ cmd(
             }
 
             const apiUrl = "https://api.waifu.pics/sfw/kill";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -994,7 +994,7 @@ cmd(
             }
 
             const apiUrl = "https://api.waifu.pics/sfw/slap";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);
@@ -1038,7 +1038,7 @@ cmd(
             }
 
             const apiUrl = "https://api.waifu.pics/sfw/kiss";
-            let res = await axios.get(apiUrl);
+            let res = await reactionGif(apiUrl);
             let gifUrl = res.data.url;
 
             let gifBuffer = await fetchGif(gifUrl);

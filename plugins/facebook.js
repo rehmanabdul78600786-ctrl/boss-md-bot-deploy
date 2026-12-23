@@ -1,5 +1,6 @@
 const { cmd } = require('../command');
 const axios = require('axios');
+const { firstOf, mediaFrom } = require('../lib/qapi');
 
 cmd({
     pattern: "fb",
@@ -16,22 +17,20 @@ async (conn, mek, m, { from, q, reply }) => {
 
         await conn.sendMessage(from, { react: { text: "⏳", key: m.key } });
 
-        const api = `https://arslan-apis.vercel.app/download/fbdown?url=${encodeURIComponent(q)}`;
-        const { data } = await axios.get(api, { timeout: 60000 });
-
-        if (!data?.status || !data?.result?.download || (!data.result.download.hd && !data.result.download.sd)) {
-            return reply("❌ Facebook video fetch nahi ho saka");
-        }
-
-        const meta = data.result.metadata || {};
-        const dl = data.result.download;
-        const videoUrl = dl.hd || dl.sd;
-        const quality = dl.hd ? "HD" : "SD";
+        const videoUrl = await firstOf(
+            mediaFrom('/downloader/facebook', { url: q }, 'video'),
+            mediaFrom('/downloader/facebookv2', { url: q }, 'video'),
+            mediaFrom('/media/facebook', { url: q }, 'video'),
+            async () => {
+                const { data } = await axios.get('https://arslan-apis.vercel.app/download/fbdown', { params: { url: q }, timeout: 30000 });
+                return data?.result?.download?.hd || data?.result?.download?.sd;
+            }
+        );
 
         await conn.sendMessage(from, {
             video: { url: videoUrl },
             mimetype: "video/mp4",
-            caption: `📘 *FACEBOOK VIDEO*\n🎬 Quality: ${quality}\n⏱️ ${meta.duration || "N/A"}`
+            caption: "📘 *FACEBOOK VIDEO*"
         }, { quoted: m });
 
         await conn.sendMessage(from, { react: { text: "✅", key: m.key } });

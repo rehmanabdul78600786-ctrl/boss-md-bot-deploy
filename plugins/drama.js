@@ -1,25 +1,14 @@
 const { cmd } = require('../command');
-const axios = require('axios');
+const { ytVideo } = require('../lib/qapi');
 const yts = require('yt-search');
 
-const AXIOS = axios.create({
-    timeout: 60000,
-    headers: { 'User-Agent': 'Mozilla/5.0' }
-});
-
-async function fetchVideo(url) {
-    const api = `https://arslan-apis.vercel.app/download/ytmp4?url=${encodeURIComponent(url)}`;
-    const res = await AXIOS.get(api);
-
-    if (res.data?.status && res.data?.result?.status && res.data?.result?.download?.url) {
-        return {
-            url: res.data.result.download.url,
-            title: res.data.result.metadata.title,
-            thumb: res.data.result.metadata.thumbnail,
-            quality: res.data.result.download.quality || "720p"
-        };
-    }
-    throw new Error("API failed");
+async function fetchVideo(video) {
+    return {
+        url: await ytVideo(video.url),
+        title: video.title || 'Video',
+        thumb: video.thumbnail || video.image || '',
+        quality: '360p'
+    };
 }
 
 cmd({
@@ -47,7 +36,7 @@ cmd({
             video = search.videos[0];
         }
 
-        const data = await fetchVideo(video.url);
+        const data = await fetchVideo(video);
 
         // 🔹 Caption / Details + Thumbnail in one
         const caption =

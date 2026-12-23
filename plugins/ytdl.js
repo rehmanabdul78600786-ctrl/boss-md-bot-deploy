@@ -1,4 +1,5 @@
 const config = require("../config");
+const { ytAudio } = require('../lib/qapi');
 const {
   cmd
 } = require("../command");
@@ -13,7 +14,7 @@ function replaceYouTubeID(_0x2a6a35) {
 
 cmd({
   'pattern': 'play3',
-  'alias': ['mp3', "ytmp3"],
+  'alias': [],
   'react': '🥰',
   'desc': "Download Ytmp3",
   'category': "download",
@@ -90,12 +91,7 @@ cmd({
     // Ab: Arslan ki API use kar rahe hain
     
     const videoUrl = 'https://youtube.com/watch?v=' + _0x82a833;
-    const apiUrl = `https://arslan-apis.vercel.app/download/ytmp3?url=${encodeURIComponent(videoUrl)}`;
-    
-    const response = await fetch(apiUrl);
-    const _0x567408 = await response.json();
-    
-    let _0x2dcf42 = _0x567408?.result?.download?.url;
+    const _0x2dcf42 = await ytAudio(videoUrl);
     
     if (!_0x2dcf42) {
       return await _0x21461c("Download link not found!");

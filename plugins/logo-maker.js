@@ -3,6 +3,26 @@ const { cmd, commands } = require('../command');
 const axios = require('axios');
 const { getBuffer, getGroupAdmins, getRandom, h2k, isUrl, Json, sleep, fetchJson } = require('../lib/functions2');
 
+const { firstOf, mediaFrom } = require('../lib/qapi');
+
+// Closest matching effect on the new API, used when the exact old style is down.
+const EFFECTS = [
+    [/blackpink/, 'blackpinklogo'], [/neon|devil|bulb/, 'makingneon'], [/galaxy|zodiac|thor/, 'galaxystyle'],
+    [/cloud/, 'effectclouds'], [/sunset|beach|summer|sand/, 'summerbeach'], [/gold|luxury|castle/, 'luxurygold'],
+    [/flag|nigeria|america/, 'flag3dtext'], [/paper/, 'papercutstyle'], [/eras/, 'deletingtext'],
+    [/comic|cartoon|dragon|naruto|cat|bear/, 'cartoonstyle'], [/typography/, 'typographytext'],
+    [/paint|water|leaf/, 'watercolortext'], [/glitch|hack|futuristic/, 'glitchtext']
+];
+async function logoJson(oldUrl) {
+    const text = new URL(oldUrl).searchParams.get('name') || new URL(oldUrl).searchParams.get('text1') || 'BOSS';
+    const effect = (EFFECTS.find(([re]) => re.test(oldUrl.split(/[?&](name|text1)=/)[0])) || [null, 'glowingtext'])[1];
+    const url = await firstOf(
+        async () => (await axios.get(oldUrl, { timeout: 15000 })).data?.result?.download_url,
+        mediaFrom(`/tools/ephoto/${effect}`, { text }, 'image')
+    );
+    return { result: { download_url: url } };
+}
+
 cmd({
     pattern: "3dcomic",
     desc: "Create a 3D Comic-style text effect",
@@ -21,11 +41,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-online-3d-comic-style-text-effects-817.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -58,11 +78,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-dragon-ball-style-text-effects-online-809.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -95,11 +115,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-text-effects-in-the-style-of-the-deadpool-logo-818.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -132,11 +152,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-a-blackpink-style-logo-with-members-signatures-810.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -169,11 +189,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-colorful-neon-light-text-effects-online-797.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -206,11 +226,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/handwritten-text-on-foggy-glass-online-680.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -243,11 +263,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/write-text-on-wet-glass-online-589.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -280,11 +300,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-pornhub-style-logos-online-free-549.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -317,11 +337,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/naruto-shippuden-logo-style-text-effect-online-808.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -354,11 +374,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-thor-logo-style-text-effects-online-for-free-796.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -391,11 +411,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/free-online-american-flag-3d-text-effect-generator-725.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -428,11 +448,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-eraser-deleting-text-effect-online-717.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -465,11 +485,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/multicolor-3d-paper-cut-style-text-effect-658.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -502,11 +522,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/light-text-effect-futuristic-technology-style-648.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -539,11 +559,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/write-text-effect-clouds-in-the-sky-online-619.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -576,11 +596,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/write-in-sand-summer-beach-online-free-595.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -613,11 +633,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-galaxy-wallpaper-mobile-online-528.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -650,11 +670,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/green-brush-text-effect-typography-maker-online-153.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -687,11 +707,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-sunset-light-text-effects-online-807.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -724,11 +744,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/nigeria-3d-flag-text-effect-online-free-753.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -761,11 +781,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/neon-devil-wings-text-effect-online-683.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -798,11 +818,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-anonymous-hacker-avatars-cyan-neon-677.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -835,11 +855,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/boom-text-comic-style-text-effect-675.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -872,11 +892,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/floral-luxury-logo-collection-for-branding-616.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -909,11 +929,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-star-zodiac-wallpaper-mobile-604.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -946,11 +966,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/angel-wing-effect-329.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -983,11 +1003,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/text-effects-incandescent-bulbs-219.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -1020,11 +1040,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/make-tattoos-online-by-empire-tech-309.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -1057,11 +1077,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-a-3d-castle-pop-out-mobile-photo-effect-786.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -1094,11 +1114,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-a-frozen-christmas-text-effect-online-792.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -1131,11 +1151,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-3d-colorful-paint-text-effect-online-801.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -1168,11 +1188,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/beautiful-3d-foil-balloon-effects-for-holidays-and-birthday-803.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -1205,11 +1225,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/create-typography-status-online-with-impressive-leaves-357.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image
@@ -1242,11 +1262,11 @@ cmd({
         const apiUrl = `https://api-pink-venom.vercel.app/api/logo?url=https://en.ephoto360.com/free-bear-logo-maker-online-673.html&name=${encodeURIComponent(name)}`;
 
         // Fetch JSON response
-        const result = await fetchJson(apiUrl);
+        const result = await logoJson(apiUrl);
 
         // Check if the download_url is present
         if (!result?.result?.download_url) {
-            return;
+            return reply('❌ Logo server abhi jawab nahi de raha, thori dair baad try karo.');
         }
 
         // Send the 3D Comic-style text effect image

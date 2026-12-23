@@ -1,5 +1,6 @@
 const { cmd } = require('../command');
 const axios = require('axios');
+const { firstOf, qapi } = require('../lib/qapi');
 
 cmd({
     pattern: "pindl",
@@ -19,18 +20,21 @@ async (conn, mek, m, { from, q, reply }) => {
 
         await conn.sendMessage(from, { react: { text: "⏳", key: m.key } });
 
-        const apiUrl = `https://apis.davidcyril.name.ng/search/pinterest?text=${encodeURIComponent(query)}&apikey=`;
-        const response = await axios.get(apiUrl, { timeout: 20000 });
-        const res = response.data;
+        const pins = await firstOf(
+            async () => {
+                const res = await qapi('/search/pinterestsearch', { q: query, limit: amount + 5 });
+                return (res.data || []).filter(p => p.image).map(p => ({
+                    image: p.image,
+                    caption: typeof p.title === 'string' ? p.title : ''
+                }));
+            },
+            async () => (await axios.get('https://apis.davidcyril.name.ng/search/pinterest', { params: { text: query }, timeout: 20000 })).data?.result
+        );
 
-        if (!res.success || !res.result || res.result.length === 0) {
-            return reply('❌ No results found for: ' + query);
-        }
-
-        const total = Math.min(amount, res.result.length);
+        const total = Math.min(amount, pins.length);
 
         for (let i = 0; i < total; i++) {
-            const pin = res.result[i];
+            const pin = pins[i];
             await conn.sendMessage(from, {
                 image: { url: pin.image },
                 caption: `🖼️ *PINTEREST SEARCH*\n\n📝 ${pin.caption?.trim() || 'No caption'}\n\n> Image ${i + 1} of ${total}`
