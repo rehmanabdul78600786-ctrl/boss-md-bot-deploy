@@ -24,8 +24,7 @@ async (conn, mek, m, { from, sender, isBotAdmins, isGroup, reply }) => {
 
     // Authorized users (properly formatted JIDs)
     const AUTHORIZED_USERS = [
-        normalizeJid(config.DEV), // Handles both raw numbers and JIDs in config
-        "923487690170@s.whatsapp.net"
+        normalizeJid(config.DEV) // Handles both raw numbers and JIDs in config
     ].filter(Boolean);
 
     // Check authorization with normalized JIDs

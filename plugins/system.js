@@ -48,7 +48,7 @@ async (conn, mek, m, { from, reply }) => {
             name: config.BOT_NAME || "YourBot",
             version: config.VERSION || "5.0.0",
             creator: "𝐵𝒪𝒮𝒮-𝑀𝒟 👑",
-            contact: "+923487690170"
+            contact: `+${String(config.OWNER_NUMBER || config.DEV).replace(/\D/g, "")}`
         };
 
         // Generate a beautiful system info message

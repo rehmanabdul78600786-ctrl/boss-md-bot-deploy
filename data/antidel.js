@@ -1,6 +1,8 @@
 const { DATABASE } = require('../lib/database');
 const { DataTypes } = require('sequelize');
 const config = require('../config');
+// Setting likhai hai: "false" bhi JavaScript mein "haan" ginti hai, is liye database na chale to anti-delete khud chal parta tha
+const ON = String(config.ANTI_DELETE).toLowerCase() === 'true';
 
 const AntiDelDB = DATABASE.define('AntiDelete', {
     id: {
@@ -11,7 +13,7 @@ const AntiDelDB = DATABASE.define('AntiDelete', {
     },
     status: {
         type: DataTypes.BOOLEAN,
-        defaultValue: config.ANTI_DELETE || false,
+        defaultValue: ON,
     },
 }, {
     tableName: 'antidelete',
@@ -45,7 +47,7 @@ async function initializeAntiDeleteSettings() {
             // Create new record if doesn't exist
             await AntiDelDB.findOrCreate({
                 where: { id: 1 },
-                defaults: { status: config.ANTI_DELETE || false },
+                defaults: { status: ON },
             });
         }
         isInitialized = true;
@@ -54,7 +56,7 @@ async function initializeAntiDeleteSettings() {
         // If table doesn't exist at all, create it
         if (error.original && error.original.code === 'SQLITE_ERROR' && error.original.message.includes('no such table')) {
             await AntiDelDB.sync();
-            await AntiDelDB.create({ id: 1, status: config.ANTI_DELETE || false });
+            await AntiDelDB.create({ id: 1, status: ON });
             isInitialized = true;
         }
     }
@@ -75,10 +77,10 @@ async function getAnti() {
     try {
         await initializeAntiDeleteSettings();
         const record = await AntiDelDB.findByPk(1);
-        return record ? record.status : (config.ANTI_DELETE || false);
+        return record ? record.status : (ON);
     } catch (error) {
         console.error('Error getting anti-delete status:', error);
-        return config.ANTI_DELETE || false;
+        return ON;
     }
 }
 

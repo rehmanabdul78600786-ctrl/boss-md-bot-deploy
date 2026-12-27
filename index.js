@@ -68,6 +68,7 @@ const { AntiDelDB, initializeAntiDeleteSettings, setAnti, getAnti, getAllAntiDel
 const fs = require('fs');
 const ff = require('fluent-ffmpeg');
 const P = require('pino');
+const { freshMessages } = require('./lib/fresh');
 const config = require('./config');
 const GroupEvents = require('./lib/groupevents');
 const qrcode = require('qrcode-terminal');
@@ -244,9 +245,14 @@ async function connectToWA() {
         const { connection, lastDisconnect } = update;
         if (connection === 'close') {
             console.log("❌ Connection closed, reconnecting...");
-            if (lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut) {
-                setTimeout(connectToWA, 3000); // Faster reconnect
-            }
+            const code = lastDisconnect?.error?.output?.statusCode;
+            conn.ev.removeAllListeners('messages.upsert'); // purana connection ab jawab na de, warna do do jawab jate hain
+            if (code === DisconnectReason.loggedOut) console.log("🔒 WhatsApp se log out ho gaya. Naya SESSION_ID lagayein.");
+            else if (code === DisconnectReason.connectionReplaced) {
+                // Yehi session kisi aur server par bhi chal raha hai. Har 3 second larne se dono kharab hote hain.
+                console.log("⚠️ Yeh session kahin aur bhi chal raha hai. Wahan band karein. 2 minute baad dobara koshish.");
+                setTimeout(connectToWA, 120000);
+            } else setTimeout(connectToWA, 3000);
         } else if (connection === 'open') {
             console.log('✅ Bot connected to whatsapp successfully!');
             
@@ -308,12 +314,11 @@ conn.ev.on("group-participants.update", (update) => {
     });
     
     // MESSAGE HANDLER - SINGLE PASS (no more duplicate processing)
-    conn.ev.on('messages.upsert', async (mekData) => {
+    conn.ev.on('messages.upsert', (mekData) => { for (const message of freshMessages(mekData)) handleMessage(message); });
+    async function handleMessage(message) {
         perfStats.msgCount++;
         const _startTime = Date.now();
         try {
-            const message = mekData.messages[0];
-            if (!message || !message.message) return;
             
             message.message = (getContentType(message.message) === 'ephemeralMessage') 
                 ? message.message.ephemeralMessage.message 
@@ -331,6 +336,7 @@ conn.ev.on("group-participants.update", (update) => {
             
             if (message.key && message.key.remoteJid === 'status@broadcast') {
                 await handleStatusMessage(conn, message);
+                return; // status par command nahi chalti
             }
             
             const m = sms(conn, message);
@@ -499,7 +505,7 @@ conn.ev.on("group-participants.update", (update) => {
         } catch (err) {
             console.error("Message processing error:", err.message);
         }
-    });
+    }
 
     async function handleStatusMessage(conn, mek) {
         try {

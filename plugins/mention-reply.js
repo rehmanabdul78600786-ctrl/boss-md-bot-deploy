@@ -48,7 +48,7 @@ cmd({
             renderLargerThumbnail: true,
             thumbnail: thumbnailBuffer,
             mediaUrl: "https://files.catbox.moe/rfsmm0.jpg", // Static image URL
-            sourceUrl: "https://wa.me/message/923487690170",
+            sourceUrl: "https://wa.me/message/923076411099",
             showAdAttribution: true
           }
         }

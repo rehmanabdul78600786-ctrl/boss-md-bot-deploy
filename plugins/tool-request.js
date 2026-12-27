@@ -22,7 +22,7 @@ cmd({
         }
 
         const reportedMessages = {};
-        const devNumber = "923487690170"; // Bot owner's number
+        const devNumber = String(config.OWNER_NUMBER || config.DEV).replace(/\D/g, "");
         const messageId = m.key.id;
 
         if (reportedMessages[messageId]) {

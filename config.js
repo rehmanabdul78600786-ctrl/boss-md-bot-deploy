@@ -33,9 +33,9 @@ module.exports = {
     AUTO_JOIN: "false",
     
     // ==================== BOT SETTINGS ====================
-    PREFIX: ".",
+    PREFIX: process.env.PREFIX || ".", // Mini bot bhi isi number par ho to yahan alag nishan rakhein, warna dono jawab denge
     BOT_NAME: "B̷O̷S̷S̷-̷M̷D̷═",
-    MODE: "public",
+    MODE: (process.env.MODE || "public").toLowerCase(),
     ALWAYS_ONLINE: "false",
     PUBLIC_MODE: "true",
     LANG: "en",
