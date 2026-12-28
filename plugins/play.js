@@ -1,27 +1,5 @@
 const { cmd } = require('../command');
-const { ytAudio } = require('../lib/qapi');
-const yts = require('yt-search');
-
-async function fetchVideoInfo(text) {
-    const isYtUrl = text.match(/(youtube\.com|youtu\.be)/i);
-    if (isYtUrl) {
-        const videoId = text.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i)?.[1];
-        if (!videoId) throw new Error('Invalid YouTube URL format');
-        const videoInfo = await yts({ videoId });
-        if (!videoInfo) throw new Error('Could not fetch video info');
-        return { url: `https://youtu.be/${videoId}`, info: videoInfo };
-    } else {
-        const searchResults = await yts(text);
-        if (!searchResults?.videos?.length) throw new Error('No results found');
-        const validVideos = searchResults.videos.filter(v => !v.live && v.seconds < 7200 && v.views > 10000);
-        if (!validVideos.length) throw new Error('Only found live streams/unpopular videos');
-        return { url: validVideos[0].url, info: validVideos[0] };
-    }
-}
-
-async function fetchAudioData(videoUrl) {
-    return { audio: await ytAudio(videoUrl) };
-}
+const { find, download, clock } = require('../lib/music');
 
 cmd({
     pattern: "song",
@@ -32,35 +10,28 @@ cmd({
     filename: __filename
 },
 async (conn, mek, m, { from, q, reply }) => {
+    const react = text => conn.sendMessage(from, { react: { text, key: mek.key } }).catch(() => {});
+    if (!q) return reply("🎵 *Usage:* .play <song name or link>\nExample: .play Pasoori Ali Sethi");
+    let song;
     try {
-        if (!q) return reply("🎵 *Usage:* .song <query/url>\nExample: .song Alan Walker faded");
-
-        await conn.sendMessage(from, { react: { text: "⏳", key: m.key } });
-
-        const { url: videoUrl, info: videoInfo } = await fetchVideoInfo(q);
-        const songData = await fetchAudioData(videoUrl);
-
-        const caption = `🎧 *${songData.title || videoInfo?.title || 'Unknown Title'}*\n\n` +
-            `⏱️ *Duration:* ${videoInfo?.timestamp || 'N/A'}\n` +
-            `👤 *Artist:* ${videoInfo?.author?.name || 'Unknown'}\n` +
-            `🔗 *URL:* ${videoUrl}`;
-
+        await react("⏳");
+        song = await find(q);
+        const file = await download(song);
+        const title = song.title || 'Song';
+        const caption = `👑 *BOSS MD MUSIC* 👑\n\n🎧 *${title}*\n⏱️ *Duration:* ${song.timestamp || clock(file.seconds)}\n👤 *Artist:* ${song.artist || 'Unknown'}\n🔗 ${song.url}`;
+        // Pic na aaye to bhi gaana jaye
+        await conn.sendMessage(from, { image: { url: song.thumbnail }, caption }, { quoted: mek })
+            .catch(() => conn.sendMessage(from, { text: caption }, { quoted: mek }));
         await conn.sendMessage(from, {
-            image: { url: songData.thumbnail || videoInfo?.thumbnail },
-            caption
-        }, { quoted: m });
-
-        await conn.sendMessage(from, {
-            audio: { url: songData.audio },
+            audio: file.data,
             mimetype: 'audio/mpeg',
-            fileName: `${(songData.title || videoInfo?.title || 'audio').replace(/[<>:"\/\\|?*]+/g, '')}.mp3`,
+            fileName: `${title.replace(/[<>:"\/\\|?*]+/g, '')}.mp3`,
             ptt: false
-        }, { quoted: m });
-
-        await conn.sendMessage(from, { react: { text: "✅", key: m.key } });
-
+        }, { quoted: mek });
+        await react("✅");
     } catch (error) {
-        console.error('Song Command Error:', error);
-        reply(`❎ Error: ${error.message || 'Kuch ghalat ho gaya'}\n\nDoosra video ya URL try karo.`);
+        console.error('[play]', error.message);
+        await react("❌");
+        reply(error.friendly || `❌ *Song servers are down right now.* Please try again in a few minutes.${song ? `\n\n🎧 ${song.title || ''}\n${song.url}` : ''}`);
     }
 });
