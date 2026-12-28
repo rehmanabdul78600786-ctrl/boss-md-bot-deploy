@@ -356,6 +356,9 @@ async (conn, mek, m, { from, isOwner, args, reply }) => {
     const varName = args[0];
     if (!varName) return reply("❌ Give variable name!");
     
+    // Chabiyan chat mein kabhi nahi: group mein sab dekh lete hain
+    if (/session|key|token|secret|pass|auth|database|mongo|_url$/i.test(varName)) return reply("🔒 This value is secret and cannot be shown in chat.");
+    
     const value = process.env[varName] || config[varName];
     reply(`🔧 *${varName}* = \`${value || 'Not found'}\``);
 });
