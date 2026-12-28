@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" role="img" aria-label="BOSS MD, Multi-device WhatsApp bot by Abdul Rehman">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".45" stop-color="#f0c063"/><stop offset=".55" stop-color="#b97a1f"/><stop offset="1" stop-color="#ffdf94"/></linearGradient>
+<radialGradient id="b" cx=".8" cy=".45" r=".8"><stop offset="0" stop-color="#17352a"/><stop offset=".5" stop-color="#0d1713"/><stop offset="1" stop-color="#070a09"/></radialGradient>
+<linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<clipPath id="r"><rect width="1280" height="420" rx="26"/></clipPath>
+</defs>
+<g clip-path="url(#r)">
+<rect width="1280" height="420" fill="url(#b)"/>
+<g fill="none" stroke="#e0ae55" transform="translate(1040 210)">
+<circle r="150" stroke-opacity=".18"/><circle r="118" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 14"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="40s" repeatCount="indefinite"/></circle>
+<circle r="86" stroke-opacity=".3"/>
+<path d="M-54 34L-64 -30L-30 -4L0 -50L30 -4L64 -30L54 34Z" fill="url(#g)" stroke="none"/><path d="M-54 44H54V56H-54Z" fill="url(#g)" stroke="none"/>
+</g>
+<text x="76" y="196" font-family="'Arial Black','Segoe UI Black',Impact,sans-serif" font-weight="900" font-size="124" fill="url(#g)">BOSS MD</text>
+<text x="80" y="256" font-family="'Segoe UI',Arial,sans-serif" font-weight="600" font-size="31" fill="#f4efe2">Multi-device WhatsApp bot by Abdul Rehman</text>
+<text x="80" y="304" font-family="Consolas,'Courier New',monospace" font-size="23" fill="#8fc7a9">downloads / group tools / stickers / AI</text>
+<rect x="-400" width="300" height="420" fill="url(#s)" transform="skewX(-18)"><animate attributeName="x" values="-400;1700;1700" keyTimes="0;.35;1" dur="7s" repeatCount="indefinite"/></rect>
+</g>
+<rect x="1" y="1" width="1278" height="418" rx="25" fill="none" stroke="#e0ae55" stroke-opacity=".45" stroke-width="2"/>
+</svg>
