@@ -69,6 +69,7 @@ const fs = require('fs');
 const ff = require('fluent-ffmpeg');
 const P = require('pino');
 const { freshMessages } = require('./lib/fresh');
+const { heard } = require('./mishu');
 const config = require('./config');
 const GroupEvents = require('./lib/groupevents');
 const qrcode = require('qrcode-terminal');
@@ -190,6 +191,7 @@ function loadPlugins() {
     const list = require('./command').commands;
     const map = new Map();
     for (const c of list) if (c.pattern) map.set(String(c.pattern).toLowerCase(), c);
+    for (const c of list) if (c.own && c.pattern) map.set(String(c.pattern).toLowerCase(), c); // BOSS ka apna plugin purane API wale par bhari
     // An alias must never hide another command's real name
     for (const c of list) for (const a of [].concat(c.alias || [])) {
         const key = String(a).toLowerCase();
@@ -475,6 +477,9 @@ conn.ev.on("group-participants.update", (update) => {
             // Mode handling - FIXED: Groups should work properly
             if (!isOwner && config.MODE === "private") return;
             
+            // Aam message: khel ke jawab, AFK, group ki ginti
+            if (!isCmd && body) heard(conn, message, m, { from, body, sender, senderNumber, botNumber, isGroup, isOwner, isAdmins, isBotAdmins, participants, groupName }).catch(() => {});
+
             // Command processing
             if (isCmd) {
                 const cmdName = body.slice(1).trim().split(" ")[0].toLowerCase();

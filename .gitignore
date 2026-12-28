@@ -3,3 +3,4 @@ sessions/
 temp/
 .env
 database.db
+data/boss-store.json
