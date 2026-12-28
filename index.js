@@ -182,7 +182,9 @@ let pluginsLoaded = false;
 function loadPlugins() {
     if (pluginsLoaded) return;
     pluginsLoaded = true;
-    const files = fs.readdirSync(path.join(__dirname, 'plugins')).filter(f => f.endsWith('.js'));
+    // Gandi aur tang karne wali commands band: bikne wale bot mein yeh Whop aur WhatsApp dono par pabandi lagwa sakti hain
+    const OFF = new Set(['bomber.js', 'leakvideo.js', 'xx.js', 'muth.js', 'gandu.js', 'lol.js']);
+    const files = fs.readdirSync(path.join(__dirname, 'plugins')).filter(f => f.endsWith('.js') && !OFF.has(f));
     let ok = 0;
     for (const file of files) {
         try { require('./plugins/' + file); ok++; }
